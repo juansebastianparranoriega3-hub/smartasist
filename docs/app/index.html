@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartAsist — Asistencia inteligente</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%231565C0'/><path d='M18 33l9 9 19-20' stroke='white' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0A1628;--navy-mid:#0D1F3C;--blue-dark:#0F3460;--blue:#1565C0;--blue-light:#2196F3;--cyan:#00B4D8;
+  --bg:#F4F7FC;--card:#fff;--silver:#E8EDF5;--muted:#7587A6;--text:#1A2744;--text-mid:#3D5075;
+  --success:#00A846;--success-bg:#E3F8EC;--warning:#E07B00;--warning-bg:#FFF3E0;--danger:#E53935;--danger-bg:#FDECEC;
+  --border:rgba(21,101,192,.14);--shadow:0 2px 14px rgba(13,31,60,.07);--shadow-lg:0 20px 60px rgba(13,31,60,.25);
+  --grad:linear-gradient(135deg,#1565C0,#00B4D8);--r:14px;
+  --ease-out:cubic-bezier(.23,1,.32,1);--ease-io:cubic-bezier(.77,0,.175,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.brand{font-family:'Syne',sans-serif;letter-spacing:-.01em}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--blue-light);outline-offset:2px}
+
+/* layout */
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.side{background:var(--navy);color:#C9D6EE;padding:22px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font-size:20px;font-weight:800;padding:0 8px 20px}
+.brand .logo{width:34px;height:34px;border-radius:10px;background:var(--grad);display:grid;place-items:center}
+.brand small{display:block;font:500 11px 'DM Sans';color:#7F93B8;letter-spacing:.04em}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#AFC0DD;font-weight:500;text-align:left;width:100%;transition:background-color .15s ease,color .15s ease,transform 160ms var(--ease-out)}
+.nav:active{transform:scale(.97)}
+.nav.on{background:rgba(33,150,243,.18);color:#fff}
+.nav svg{width:18px;height:18px;flex:none}
+.side .foot{margin-top:auto;font-size:12px;color:#6D82A8;padding:8px}
+main{padding:28px clamp(16px,3vw,40px) 60px;min-width:0}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.top h1{font-size:28px;font-weight:800}
+.top p{color:var(--muted)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+/* components */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);padding:20px}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;transition:transform 160ms var(--ease-out),background-color .15s ease,box-shadow .15s ease;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn svg{width:16px;height:16px}
+.btn.pri{background:var(--blue);color:#fff;box-shadow:0 4px 14px rgba(21,101,192,.28)}
+.btn.sec{background:#fff;border:1px solid var(--border);color:var(--text-mid)}
+.btn.ok{background:var(--success);color:#fff}
+.btn.dan{background:var(--danger-bg);color:var(--danger)}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.5;pointer-events:none}
+.icon-btn{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--muted)}
+.icon-btn{transition:background-color .15s ease,color .15s ease,transform 160ms var(--ease-out)}.icon-btn:active{transform:scale(.94)}
+.icon-btn svg{width:16px;height:16px}
+input[type=text],input[type=date],select{width:100%;padding:10px 12px;border:1px solid #D3DDEE;border-radius:10px;background:#fff;outline:none;transition:border-color .15s ease,box-shadow .15s ease}
+input:focus,select:focus{border-color:var(--blue-light);box-shadow:0 0 0 3px rgba(33,150,243,.15)}
+label.f{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--text-mid)}
+.stat .n{font:800 32px 'Syne';color:var(--text)}
+.stat .l{color:var(--muted);font-size:13px}
+.stat .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;margin-bottom:10px}
+.stat .ic svg{width:20px;height:20px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.p-ok{background:var(--success-bg);color:var(--success)}
+.p-warn{background:var(--warning-bg);color:var(--warning)}
+.p-no{background:var(--danger-bg);color:var(--danger)}
+.p-blue{background:#E6F0FC;color:var(--blue)}
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty h3{color:var(--text);margin-bottom:6px;font-size:18px}
+.empty .btn{margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--silver)}
+td{padding:10px 12px;border-bottom:1px solid var(--silver);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.tbl{overflow-x:auto}
+.av{width:34px;height:34px;border-radius:50%;background:var(--grad);color:#fff;display:inline-grid;place-items:center;font:700 13px 'Syne';flex:none;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.who b{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who small{color:var(--muted)}
+.course{cursor:pointer;transition:transform 200ms var(--ease-out),box-shadow 200ms ease}
+.course:active{transform:scale(.985)}
+.course h3{font-size:18px;margin-bottom:2px}
+.bar{height:8px;background:var(--silver);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--grad);border-radius:99px;transform-origin:left;transform:scaleX(0);transition:transform 400ms var(--ease-out)}
+.muted{color:var(--muted)}
+.hide{display:none!important}
+
+/* attendance */
+.take{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,1fr);gap:18px;align-items:start}
+.cam{position:relative;background:var(--navy);border-radius:var(--r);overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center;color:#9FB2D6}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam video{transform:scaleX(-1)}
+.cam .msg{position:relative;text-align:center;padding:20px;max-width:340px}
+.cam .msg svg{width:42px;height:42px;margin-bottom:10px;opacity:.7}
+.cam .live{position:absolute;top:12px;left:12px;background:rgba(10,22,40,.7);color:#fff;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600;display:flex;gap:6px;align-items:center;z-index:2}
+.cam .live i{width:8px;height:8px;border-radius:50%;background:#FF4D4D;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.toast-area{position:fixed;right:18px;bottom:18px;display:grid;gap:8px;z-index:60}
+.toast{background:var(--navy);color:#fff;padding:12px 16px;border-radius:12px;box-shadow:var(--shadow-lg);font-size:14px;display:flex;gap:10px;align-items:center;transition:opacity 400ms ease,transform 400ms ease}
+@starting-style{.toast{opacity:0;transform:translateY(100%)}}
+.toast.out{opacity:0;transform:translateY(6px);transition-duration:200ms}
+.toast.ok{background:#05753A}
+.toast.err{background:#B3261E}
+.list{display:grid;gap:6px;max-height:520px;overflow:auto;padding-right:4px}
+.li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--silver);transition:background-color .25s ease,border-color .25s ease}
+.li.on{background:var(--success-bg);border-color:rgba(0,168,70,.25)}
+.li .t{font-size:12px;color:var(--muted)}
+.switch{width:44px;height:26px;border-radius:99px;background:#D3DDEE;position:relative;transition:background-color .2s ease,transform 160ms var(--ease-out);flex:none}.switch:active{transform:scale(.95)}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform 200ms var(--ease-out)}
+.switch.on{background:var(--success)}
+.switch.on::after{transform:translateX(18px)}
+.counter{font:800 40px 'Syne';line-height:1}
+.counter span{font-size:20px;color:var(--muted)}
+
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(10,22,40,.55);display:grid;place-items:center;padding:16px;z-index:50;animation:fin 200ms ease}
+.ov.out{opacity:0;transition:opacity 150ms ease}.ov.out .modal{transform:scale(.98);transition:transform 150ms ease}
+@keyframes fin{from{opacity:0}}
+.modal{background:#fff;border-radius:18px;width:min(520px,100%);max-height:92vh;overflow:auto;box-shadow:var(--shadow-lg);animation:min 240ms var(--ease-out)}
+@keyframes min{from{opacity:0;transform:translateY(8px) scale(.97)}}
+.modal header{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid var(--silver)}
+.modal header h2{font-size:19px}
+.modal .bd{padding:20px;display:grid;gap:14px}
+.modal footer{padding:14px 20px;border-top:1px solid var(--silver);display:flex;justify-content:flex-end;gap:8px}
+.modal .cam{aspect-ratio:4/3}
+textarea{width:100%;min-height:140px;padding:10px 12px;border:1px solid #D3DDEE;border-radius:10px;font:14px 'DM Sans';resize:vertical;outline:none}
+textarea:focus{border-color:var(--blue-light);box-shadow:0 0 0 3px rgba(33,150,243,.15)}
+.hint{font-size:13px;color:var(--muted)}
+.shots{display:flex;gap:8px}
+.shots i{flex:1;height:6px;border-radius:99px;background:var(--silver);transition:background .2s}
+.shots i.on{background:var(--success)}
+
+/* mobile */
+.mtop{display:none}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}
+  .side{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;flex-direction:row;padding:6px;z-index:40;justify-content:space-around;border-top:1px solid rgba(255,255,255,.08)}
+  .side .brand,.side .foot{display:none}
+  .nav{flex-direction:column;gap:2px;font-size:11px;padding:8px 6px;width:auto;flex:1;align-items:center}
+  main{padding-bottom:100px}
+  .take{grid-template-columns:1fr}
+  .mtop{display:flex;align-items:center;gap:10px;font:800 18px 'Syne';margin-bottom:14px}
+  .mtop .logo{width:30px;height:30px;border-radius:9px;background:var(--grad);display:grid;place-items:center}
+  .toast-area{bottom:84px;left:12px;right:12px}
+}
+@media (hover:hover) and (pointer:fine){
+  .nav:hover{background:rgba(255,255,255,.06);color:#fff}
+  .btn.pri:hover{background:#0F57AB}.btn.sec:hover{background:#F2F6FD}
+  .icon-btn:hover{background:var(--silver);color:var(--text)}
+  .course:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(13,31,60,.1)}
+}
+@media (prefers-reduced-motion:reduce){*,*::after{transform:none!important;transition-property:opacity,background-color,color!important}.modal{animation:fin 200ms ease}}
+@media print{.side,.top .row,.toast-area{display:none!important}.app{display:block}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side" aria-label="Menú">
+    <div class="brand"><div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div><div>SmartAsist<small>NEXAEDU TECHNOLOGIES</small></div></div>
+    <button class="nav" data-go="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
+    <button class="nav" data-go="cursos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2.5zM20 19v3H6"/></svg>Cursos</button>
+    <button class="nav" data-go="asistencia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="3"/><path d="M7 18a5 5 0 0 1 10 0"/></svg>Tomar lista</button>
+    <button class="nav" data-go="historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Historial</button>
+    <div class="foot"><a href="../" style="color:#9FB6E0">← Ver presentación del proyecto</a><br>Los datos se guardan solo en este navegador.</div>
+  </nav>
+  <main id="main"></main>
+</div>
+<div class="toast-area" id="toasts" aria-live="polite"></div>
+
+<script>
+/* ============ datos ============ */
+const KEY='smartasist.v1';
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const hhmm=t=>new Date(t).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
+const fdate=s=>new Date(s+'T12:00').toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ini=n=>String(n).trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
+
+let db={courses:[],students:[],sessions:[]};
+let memOnly=false;
+function load(){try{const r=localStorage.getItem(KEY);if(r)db=JSON.parse(r)}catch(e){memOnly=true}}
+function save(){if(memOnly)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){memOnly=true;toast('No se pudo guardar en este navegador. Los cambios se perderán al cerrar.','err')}}
+load();
+
+const S={
+  course:id=>db.courses.find(c=>c.id===id),
+  studentsOf:id=>db.students.filter(s=>s.courseId===id).sort((a,b)=>a.name.localeCompare(b.name,'es')),
+  sessionsOf:id=>db.sessions.filter(s=>s.courseId===id).sort((a,b)=>b.date.localeCompare(a.date)||b.startedAt-a.startedAt),
+  rate(courseId,studentId){const ss=S.sessionsOf(courseId);if(!ss.length)return null;const n=ss.filter(s=>s.records[studentId]).length;return n/ss.length},
+};
+
+/* ============ UI helpers ============ */
+const $=(s,r=document)=>r.querySelector(s);
+const main=$('#main');
+function toast(msg,kind=''){const t=document.createElement('div');t.className='toast '+kind;t.textContent=msg;$('#toasts').appendChild(t);setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),220)},2800)}
+const I={
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+  face:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M9 9h.01M15 9h.01M9 15c1.5 1.5 4.5 1.5 6 0"/></svg>',
+  xls:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 13l4 5M13 13l-4 5"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 9M22 21a7 7 0 0 0-4-6.3"/></svg>',
+  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2.5z"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>',
+  cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>',
+};
+function modal(title,body,actions){
+  const ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2><button class="icon-btn" data-x aria-label="Cerrar">${I.x}</button></header><div class="bd">${body}</div>${actions?`<footer>${actions}</footer>`:''}</div>`;
+  let gone=false;const close=()=>{if(gone)return;gone=true;ov.dispatchEvent(new Event('close'));document.removeEventListener('keydown',k);ov.classList.add('out');setTimeout(()=>ov.remove(),160)};
+  const k=e=>{if(e.key==='Escape')close()};
+  ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-x]'))close()});
+  document.addEventListener('keydown',k);
+  document.body.appendChild(ov);
+  setTimeout(()=>{const f=ov.querySelector('input,select,textarea');f&&f.focus()},50);
+  ov.close=close;return ov;
+}
+function confirmBox(msg,okText='Eliminar'){return new Promise(res=>{const m=modal('¿Seguro?',`<p>${esc(msg)}</p>`,`<button class="btn sec" data-x>Cancelar</button><button class="btn dan" id="cOk">${okText}</button>`);let done=false;m.querySelector('#cOk').onclick=()=>{done=true;res(true);m.close()};m.addEventListener('close',()=>{if(!done)res(false)})})}
+
+/* ============ router ============ */
+let route={view:'inicio'};
+function go(view,params={}){if(view!=='asistencia'||params.reset)stopCamera();route={view,...params};render();window.scrollTo(0,0)}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+function render(){
+  document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===route.view||(route.view==='curso'&&b.dataset.go==='cursos')));
+  ({inicio:vInicio,cursos:vCursos,curso:vCurso,asistencia:vAsistencia,historial:vHistorial})[route.view]();
+}
+const mobileTop='<div class="mtop"><div class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>SmartAsist</div>';
+
+/* ============ vistas ============ */
+function vInicio(){
+  const totalS=db.students.length, withFace=db.students.filter(s=>s.face).length;
+  const todays=db.sessions.filter(s=>s.date===today());
+  const pres=todays.reduce((a,s)=>a+Object.keys(s.records).length,0);
+  const recent=[...db.sessions].sort((a,b)=>b.startedAt-a.startedAt).slice(0,5);
+  main.innerHTML=mobileTop+`
+  <div class="top"><div><h1>Hola, profe 👋</h1><p>${fdate(today())}</p></div>
+    <div class="row">${db.courses.length?`<button class="btn pri" data-go2="asistencia">${I.face} Tomar lista</button>`:''}</div></div>
+  ${!db.courses.length?`<div class="card empty"><h3>Empieza creando un curso</h3><p>Agrega tus cursos y estudiantes, registra sus rostros y toma lista en segundos.</p>
+    <div class="row" style="justify-content:center"><button class="btn pri" id="newC">${I.plus} Crear curso</button><button class="btn sec" id="demo">Cargar datos de ejemplo</button></div></div>`:`
+  <div class="grid g4">
+    ${stat(I.book,'#E6F0FC','var(--blue)',db.courses.length,'Cursos')}
+    ${stat(I.users,'#E0F7FB','var(--cyan)',totalS,'Estudiantes')}
+    ${stat(I.face,'#EFE9FD','#6D4AE0',`${withFace}<span style="font-size:18px;color:var(--muted)">/${totalS}</span>`,'Rostros registrados')}
+    ${stat(I.check,'var(--success-bg)','var(--success)',pres,'Asistencias hoy')}
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3 style="margin-bottom:12px">Cursos</h3>${db.courses.map(c=>{const n=S.studentsOf(c.id).length,ss=S.sessionsOf(c.id);const avg=ss.length&&n?ss.reduce((a,s)=>a+Object.keys(s.records).length/n,0)/ss.length:null;
+      return `<div class="li course" data-c="${c.id}" style="margin-bottom:6px"><div class="who"><div class="av">${esc(ini(c.name))}</div><div><b>${esc(c.name)}</b><small>${n} estudiantes · ${ss.length} clases</small></div></div>${avg==null?'<span class="pill p-blue">Sin clases</span>':pillRate(avg)}</div>`}).join('')}</div>
+    <div class="card"><h3 style="margin-bottom:12px">Últimas clases</h3>${recent.length?recent.map(s=>{const c=S.course(s.courseId);const n=S.studentsOf(s.courseId).length;const p=Object.keys(s.records).length;
+      return `<div class="li" style="margin-bottom:6px"><div><b>${esc(c?.name)}</b><div class="t">${fdate(s.date)} · ${hhmm(s.startedAt)}</div></div><span class="pill ${p/n>=.8?'p-ok':p/n>=.6?'p-warn':'p-no'}">${p}/${n}</span></div>`}).join(''):'<p class="muted">Todavía no has tomado lista.</p>'}</div>
+  </div>`}`;
+  bindCommon();
+  $('#newC')&&($('#newC').onclick=()=>courseForm());
+  $('#demo')&&($('#demo').onclick=loadDemo);
+}
+const stat=(ic,bg,fg,n,l)=>`<div class="card stat"><div class="ic" style="background:${bg};color:${fg}">${ic}</div><div class="n">${n}</div><div class="l">${l}</div></div>`;
+const pillRate=r=>`<span class="pill ${r>=.8?'p-ok':r>=.6?'p-warn':'p-no'}">${Math.round(r*100)}%</span>`;
+function bindCommon(){
+  main.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>go('curso',{id:e.dataset.c}));
+  main.querySelectorAll('[data-go2]').forEach(e=>e.onclick=()=>go(e.dataset.go2,{reset:true}));
+}
+
+function vCursos(){
+  main.innerHTML=mobileTop+`<div class="top"><div><h1>Cursos</h1><p>${db.courses.length} curso${db.courses.length===1?'':'s'}</p></div>
+    <div class="row"><button class="btn sec" id="bk">Copia de seguridad</button><button class="btn pri" id="newC">${I.plus} Nuevo curso</button></div></div>
+  ${db.courses.length?`<div class="grid g2">${db.courses.map(c=>{const n=S.studentsOf(c.id).length,f=S.studentsOf(c.id).filter(s=>s.face).length;
+    return `<div class="card course" data-c="${c.id}"><div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="pill p-blue">${esc(c.code||'Sin código')}</span><span class="muted" style="font-size:13px">${S.sessionsOf(c.id).length} clases</span></div>
+      <h3>${esc(c.name)}</h3><p class="muted" style="margin-bottom:14px">${esc(c.group||'')}</p>
+      <div class="row" style="justify-content:space-between;font-size:13px;margin-bottom:6px"><span>${n} estudiantes</span><span class="muted">${f} con rostro</span></div>
+      <div class="bar"><i style="transform:scaleX(${n?f/n:0})"></i></div></div>`}).join('')}</div>`
+  :`<div class="card empty"><h3>No hay cursos</h3><p>Crea tu primer curso para empezar.</p><button class="btn pri" id="newC2">${I.plus} Crear curso</button><button class="btn sec" id="demo" style="margin-left:8px">Datos de ejemplo</button></div>`}`;
+  bindCommon();
+  $('#newC').onclick=()=>courseForm();
+  $('#newC2')&&($('#newC2').onclick=()=>courseForm());
+  $('#demo')&&($('#demo').onclick=loadDemo);
+  $('#bk').onclick=backupModal;
+}
+
+function courseForm(c){
+  const m=modal(c?'Editar curso':'Nuevo curso',`
+    <label class="f">Nombre del curso<input type="text" id="cn" value="${esc(c?.name||'')}" placeholder="Ej. Educación Tecnológica" maxlength="80"></label>
+    <div class="grid" style="grid-template-columns:1fr 1fr"><label class="f">Código<input type="text" id="cc" value="${esc(c?.code||'')}" placeholder="203407" maxlength="20"></label>
+    <label class="f">Grupo u horario<input type="text" id="cg" value="${esc(c?.group||'')}" placeholder="Grupo 1 · Lun 8 a.m." maxlength="60"></label></div>`,
+    `<button class="btn sec" data-x>Cancelar</button><button class="btn pri" id="ok">${c?'Guardar':'Crear curso'}</button>`);
+  const ok=()=>{const name=$('#cn',m).value.trim();if(!name){$('#cn',m).focus();return toast('Escribe el nombre del curso','err')}
+    if(c){Object.assign(c,{name,code:$('#cc',m).value.trim(),group:$('#cg',m).value.trim()})}
+    else{c={id:uid(),name,code:$('#cc',m).value.trim(),group:$('#cg',m).value.trim()};db.courses.push(c)}
+    save();m.close();toast('Curso guardado','ok');go('curso',{id:c.id})};
+  $('#ok',m).onclick=ok;m.addEventListener('keydown',e=>{if(e.key==='Enter')ok()});
+}
+
+function vCurso(){
+  const c=S.course(route.id);if(!c)return go('cursos');
+  const st=S.studentsOf(c.id),ss=S.sessionsOf(c.id);
+  main.innerHTML=mobileTop+`<button class="btn sec sm" id="back" style="margin-bottom:14px">${I.back} Cursos</button>
+  <div class="top"><div><h1>${esc(c.name)}</h1><p>${esc([c.code,c.group].filter(Boolean).join(' · '))||'&nbsp;'}</p></div>
+    <div class="row"><button class="btn sec" id="ed">Editar</button><button class="btn sec" id="imp">${I.up} Importar lista</button><button class="btn sec" id="add">${I.plus} Estudiante</button>${st.length?`<button class="btn pri" id="take">${I.face} Tomar lista</button>`:''}</div></div>
+  <div class="card tbl">${st.length?`<table><thead><tr><th>Estudiante</th><th>Código</th><th>Rostro</th><th>Asistencia</th><th></th></tr></thead><tbody>
+    ${st.map(s=>{const r=S.rate(c.id,s.id);return `<tr><td><div class="who"><div class="av">${s.photo?`<img src="${s.photo}" alt="">`:esc(ini(s.name))}</div><b>${esc(s.name)}</b></div></td><td class="muted">${esc(s.code||'—')}</td>
+      <td>${s.face?`<span class="pill p-ok">${I.check.replace('<svg','<svg width="12" height="12"')} Registrado</span>`:`<button class="btn sec sm" data-enroll="${s.id}">${I.face} Registrar</button>`}</td>
+      <td>${r==null?'<span class="muted">—</span>':pillRate(r)}</td>
+      <td style="text-align:right;white-space:nowrap">${s.face?`<button class="icon-btn" title="Volver a registrar rostro" data-enroll="${s.id}">${I.face}</button>`:''}<button class="icon-btn" title="Eliminar" data-del="${s.id}">${I.trash}</button></td></tr>`}).join('')}
+    </tbody></table>`:`<div class="empty"><h3>Sin estudiantes</h3><p>Agrégalos uno por uno o pega la lista completa.</p><button class="btn pri" id="imp2">${I.up} Importar lista</button></div>`}</div>
+  <div class="row" style="justify-content:space-between;margin-top:16px"><span class="muted" style="font-size:13px">${ss.length} clases registradas</span><button class="btn dan sm" id="delC">${I.trash} Eliminar curso</button></div>`;
+  $('#back').onclick=()=>go('cursos');
+  $('#ed').onclick=()=>courseForm(c);
+  $('#add').onclick=()=>studentForm(c);
+  $('#imp').onclick=()=>importForm(c);
+  $('#imp2')&&($('#imp2').onclick=()=>importForm(c));
+  $('#take')&&($('#take').onclick=()=>go('asistencia',{courseId:c.id,reset:true}));
+  main.querySelectorAll('[data-enroll]').forEach(b=>b.onclick=()=>enroll(db.students.find(s=>s.id===b.dataset.enroll)));
+  main.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const s=db.students.find(x=>x.id===b.dataset.del);if(await confirmBox(`Se eliminará a ${s.name} y su historial.`)){db.students=db.students.filter(x=>x!==s);db.sessions.forEach(x=>delete x.records[s.id]);save();render()}});
+  $('#delC').onclick=async()=>{if(await confirmBox(`Se eliminará "${c.name}" con sus ${st.length} estudiantes y ${ss.length} clases.`)){db.courses=db.courses.filter(x=>x!==c);db.students=db.students.filter(x=>x.courseId!==c.id);db.sessions=db.sessions.filter(x=>x.courseId!==c.id);save();toast('Curso eliminado');go('cursos')}};
+}
+
+function studentForm(c){
+  const m=modal('Nuevo estudiante',`<label class="f">Nombre completo<input type="text" id="sn" placeholder="Apellidos y nombres" maxlength="80"></label><label class="f">Código (opcional)<input type="text" id="sc" maxlength="20"></label>`,
+    `<button class="btn sec" data-x>Cancelar</button><button class="btn pri" id="ok">Agregar</button>`);
+  const ok=()=>{const name=$('#sn',m).value.trim();if(!name)return $('#sn',m).focus();db.students.push({id:uid(),courseId:c.id,name,code:$('#sc',m).value.trim(),face:null});save();m.close();toast('Estudiante agregado','ok');render()};
+  $('#ok',m).onclick=ok;m.addEventListener('keydown',e=>{if(e.key==='Enter')ok()});
+}
+function importForm(c){
+  const m=modal('Importar lista',`<p class="hint">Pega un estudiante por línea. Si tienes el código, sepáralo con coma o tabulación (puedes copiar las columnas directo desde Excel).</p>
+    <textarea id="tx" placeholder="García López, María José, 1003456789&#10;Pérez Díaz, Andrés&#10;..."></textarea><p class="hint" id="cnt">0 estudiantes</p>`,
+    `<button class="btn sec" data-x>Cancelar</button><button class="btn pri" id="ok">Importar</button>`);
+  const parse=()=>$('#tx',m).value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{let parts=l.split('\t');if(parts.length<2){const mm=l.match(/^(.*?)[,;]\s*([A-Za-z0-9-]{3,})\s*$/);parts=mm?[mm[1],mm[2]]:[l]}return{name:parts[0].trim(),code:(parts[1]||'').trim()}}).filter(x=>x.name);
+  $('#tx',m).oninput=()=>{$('#cnt',m).textContent=parse().length+' estudiantes'};
+  $('#ok',m).onclick=()=>{const rows=parse();if(!rows.length)return toast('La lista está vacía','err');const exist=new Set(S.studentsOf(c.id).map(s=>s.name.toLowerCase()));let n=0;
+    rows.forEach(r=>{if(!exist.has(r.name.toLowerCase())){db.students.push({id:uid(),courseId:c.id,name:r.name,code:r.code,face:null});exist.add(r.name.toLowerCase());n++}});
+    save();m.close();toast(`${n} estudiantes importados`,'ok');render()};
+}
+
+/* ============ reconocimiento facial ============ */
+const MODEL_URL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
+let faceapi=null,modelsReady=null,stream=null,loopId=null;
+function loadModels(){
+  if(modelsReady)return modelsReady;
+  modelsReady=(async()=>{
+    faceapi=await import('https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.esm.js');
+    await faceapi.tf.ready();
+    await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)]);
+    return faceapi;
+  })().catch(e=>{modelsReady=null;throw e});
+  return modelsReady;
+}
+async function startCamera(video){
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error('nocam');
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+  video.srcObject=stream;await video.play();
+}
+function stopCamera(){cancelAnimationFrame(loopId);clearTimeout(loopId);loopId=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+const detOpts=()=>new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.5});
+function camError(e){return e?.name==='NotAllowedError'?'No diste permiso para usar la cámara. Actívalo en el candado de la barra de direcciones.':e?.message==='nocam'||e?.name==='NotFoundError'?'No se encontró una cámara en este dispositivo.':e?.name==='NotReadableError'?'La cámara está siendo usada por otra app.':'No se pudo cargar el reconocimiento facial. Revisa tu conexión a internet.'}
+function snapshot(video,box){const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');const pad=box.width*.25;g.drawImage(video,box.x-pad,box.y-pad,box.width+pad*2,box.height+pad*2,0,0,96,96);return c.toDataURL('image/jpeg',.7)}
+
+function enroll(s){
+  const N=3;
+  const m=modal('Registrar rostro',`<div><b>${esc(s.name)}</b><p class="hint">Pide al estudiante que mire a la cámara. Se toman ${N} capturas moviendo un poco la cabeza.</p></div>
+    <div class="cam"><video playsinline muted></video><canvas></canvas><div class="msg" id="em">${I.cam}<div>Cargando cámara y modelos…</div></div></div>
+    <div class="shots">${'<i></i>'.repeat(N)}</div>`,
+    `<button class="btn sec" data-x>Cancelar</button><button class="btn pri" id="cap" disabled>${I.cam} Capturar</button>`);
+  const video=$('video',m),canvas=$('canvas',m),msg=$('#em',m),cap=$('#cap',m);
+  const descs=[];let photo=null,closed=false;
+  m.addEventListener('close',()=>{closed=true;stopCamera()});
+  (async()=>{try{await loadModels();if(closed)return;await startCamera(video);if(closed)return stopCamera();msg.classList.add('hide');cap.disabled=false;track()}catch(e){msg.innerHTML=I.cam+'<div>'+camError(e)+'</div>'}})();
+  async function track(){
+    if(closed)return;
+    const d=await faceapi.detectSingleFace(video,detOpts());
+    const dims=faceapi.matchDimensions(canvas,video,true);
+    const g=canvas.getContext('2d');g.clearRect(0,0,canvas.width,canvas.height);
+    if(d){const b=faceapi.resizeResults(d,dims).box;g.strokeStyle='#00B4D8';g.lineWidth=3;g.strokeRect(canvas.width-b.x-b.width,b.y,b.width,b.height)}
+    loopId=setTimeout(track,150);
+  }
+  cap.onclick=async()=>{
+    cap.disabled=true;
+    const r=await faceapi.detectSingleFace(video,detOpts()).withFaceLandmarks().withFaceDescriptor();
+    if(!r){toast('No se ve ningún rostro. Acércate a la cámara y busca buena luz.','err');cap.disabled=false;return}
+    if(!photo)photo=snapshot(video,r.detection.box);
+    descs.push(Array.from(r.descriptor));
+    m.querySelectorAll('.shots i')[descs.length-1].classList.add('on');
+    if(descs.length<N){cap.disabled=false;cap.innerHTML=`${I.cam} Captura ${descs.length+1} de ${N}`;return}
+    const avg=descs[0].map((_,i)=>descs.reduce((a,d)=>a+d[i],0)/N);
+    s.face=avg.map(v=>+v.toFixed(5));s.photo=photo;save();m.close();toast(`Rostro de ${s.name.split(' ')[0]} registrado`,'ok');render();
+  };
+}
+
+/* ============ tomar lista ============ */
+function vAsistencia(){
+  if(!db.courses.length){main.innerHTML=mobileTop+`<div class="top"><div><h1>Tomar lista</h1></div></div><div class="card empty"><h3>Primero crea un curso</h3><p>Necesitas un curso con estudiantes para tomar lista.</p><button class="btn pri" id="nc">${I.plus} Crear curso</button></div>`;$('#nc').onclick=()=>courseForm();return}
+  const cid=route.courseId&&S.course(route.courseId)?route.courseId:db.courses[0].id;
+  route.courseId=cid;
+  const date=route.date||today();
+  let ses=db.sessions.find(s=>s.courseId===cid&&s.date===date);
+  const c=S.course(cid),st=S.studentsOf(cid);
+  const faces=st.filter(s=>s.face);
+  main.innerHTML=mobileTop+`<div class="top"><div><h1>Tomar lista</h1><p>Reconocimiento facial con respaldo manual</p></div>
+    <div class="row" style="min-width:min(100%,460px)"><select id="sc" style="flex:2" aria-label="Curso">${db.courses.map(x=>`<option value="${x.id}" ${x.id===cid?'selected':''}>${esc(x.name)}</option>`).join('')}</select><input type="date" id="sd" value="${date}" style="flex:1" aria-label="Fecha"></div></div>
+  ${!st.length?`<div class="card empty"><h3>Este curso no tiene estudiantes</h3><button class="btn pri" id="gc">Agregar estudiantes</button></div>`:`
+  <div class="take">
+    <div class="card" style="padding:14px">
+      <div class="cam" id="cam"><video playsinline muted></video><canvas></canvas><div class="live hide" id="live"><i></i>EN VIVO</div>
+        <div class="msg" id="cm">${I.cam}<div style="margin-bottom:14px">${faces.length?`La cámara reconoce a los estudiantes y los marca solos. ${faces.length} de ${st.length} tienen rostro registrado.`:'Ningún estudiante tiene rostro registrado. Regístralos en el curso o marca la lista a mano.'}</div>
+        ${faces.length?`<button class="btn pri" id="startCam">${I.face} Iniciar cámara</button>`:`<button class="btn sec" id="gc2" style="color:var(--text)">Registrar rostros</button>`}</div></div>
+      <div class="row" style="justify-content:space-between;margin-top:12px"><span class="hint" id="camHint">Funciona sin enviar imágenes a ningún servidor.</span><button class="btn sec sm hide" id="stopCam">Detener cámara</button></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px"><div><div class="counter" id="cnt">0<span>/${st.length}</span></div><div class="muted" style="font-size:13px">presentes · ${esc(c.name)}</div></div>
+        <div class="row"><button class="btn sec sm" id="all">Todos</button><button class="btn ok sm" id="xls">${I.xls} Excel</button></div></div>
+      <div class="bar" style="margin:10px 0 14px"><i id="pbar"></i></div>
+      <div class="list" id="list"></div>
+    </div>
+  </div>`}`;
+  $('#sc').onchange=e=>go('asistencia',{courseId:e.target.value,date:$('#sd').value,reset:true});
+  $('#sd').onchange=e=>go('asistencia',{courseId:cid,date:e.target.value||today(),reset:true});
+  if(!st.length){$('#gc').onclick=()=>go('curso',{id:cid});return}
+  $('#gc2')&&($('#gc2').onclick=()=>go('curso',{id:cid}));
+  const ensure=()=>{if(!ses){ses={id:uid(),courseId:cid,date,startedAt:Date.now(),records:{}};db.sessions.push(ses)}return ses};
+  const mark=(s,method,on=true)=>{const x=ensure();if(on){if(x.records[s.id])return false;x.records[s.id]={t:Date.now(),m:method}}else delete x.records[s.id];
+    if(!Object.keys(x.records).length){db.sessions=db.sessions.filter(y=>y!==x);ses=null}save();paint();return true};
+  function paint(){
+    const rec=ses?.records||{};const n=Object.keys(rec).length;
+    $('#cnt').innerHTML=`${n}<span>/${st.length}</span>`;$('#pbar').style.transform=`scaleX(${n/st.length})`;
+    $('#list').innerHTML=st.map(s=>{const r=rec[s.id];return `<div class="li ${r?'on':''}"><div class="who"><div class="av">${s.photo?`<img src="${s.photo}" alt="">`:esc(ini(s.name))}</div><div style="min-width:0"><b>${esc(s.name)}</b><div class="t">${r?`${hhmm(r.t)} · ${r.m==='facial'?'Reconocimiento facial':'Manual'}`:(s.face?'Esperando…':'Sin rostro · marcar a mano')}</div></div></div>
+      <button class="switch ${r?'on':''}" role="switch" aria-checked="${!!r}" aria-label="Presente: ${esc(s.name)}" data-s="${s.id}"></button></div>`}).join('');
+    $('#list').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=st.find(x=>x.id===b.dataset.s);mark(s,'manual',!ses?.records[s.id])});
+  }
+  paint();
+  $('#all').onclick=()=>{st.forEach(s=>{if(!ses?.records[s.id]){const x=ensure();x.records[s.id]={t:Date.now(),m:'manual'}}});save();paint()};
+  $('#xls').onclick=()=>exportSession(c,date,ses);
+  const startBtn=$('#startCam');
+  if(startBtn)startBtn.onclick=async()=>{
+    const cm=$('#cm'),video=$('#cam video'),canvas=$('#cam canvas');
+    cm.innerHTML=I.cam+'<div>Cargando modelos de reconocimiento…</div>';
+    try{await loadModels();await startCamera(video)}catch(e){cm.innerHTML=I.cam+'<div>'+camError(e)+'</div>';return}
+    if(route.view!=='asistencia'){stopCamera();return}
+    cm.classList.add('hide');$('#live').classList.remove('hide');$('#stopCam').classList.remove('hide');
+    $('#stopCam').onclick=()=>go('asistencia',{courseId:cid,date,reset:true});
+    const matcher=new faceapi.FaceMatcher(faces.map(s=>new faceapi.LabeledFaceDescriptors(s.id,[new Float32Array(s.face)])),.5);
+    const loop=async()=>{
+      if(!stream)return;
+      const res=await faceapi.detectAllFaces(video,detOpts()).withFaceLandmarks().withFaceDescriptors();
+      if(!stream)return;
+      const dims=faceapi.matchDimensions(canvas,video,true);const g=canvas.getContext('2d');g.clearRect(0,0,canvas.width,canvas.height);
+      for(const r of faceapi.resizeResults(res,dims)){
+        const best=matcher.findBestMatch(r.descriptor);const s=best.label!=='unknown'&&st.find(x=>x.id===best.label);
+        const b=r.detection.box,X=canvas.width-b.x-b.width;
+        g.strokeStyle=s?'#00C853':'#FF8F00';g.lineWidth=3;g.strokeRect(X,b.y,b.width,b.height);
+        const label=s?s.name.split(' ').slice(0,2).join(' '):'No registrado';
+        g.font='600 15px DM Sans, sans-serif';const w=g.measureText(label).width+14;
+        g.fillStyle=s?'#00C853':'#FF8F00';g.fillRect(X,b.y-26,w,24);g.fillStyle='#fff';g.fillText(label,X+7,b.y-9);
+        if(s&&mark(s,'facial')){toast(`✓ ${s.name} — presente`,'ok');beep()}
+      }
+      loopId=setTimeout(loop,250);
+    };
+    loop();
+  };
+}
+let actx;function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.08,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.15);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.16)}catch(e){}}
+
+/* ============ historial ============ */
+function vHistorial(){
+  if(!db.courses.length){main.innerHTML=mobileTop+`<div class="top"><div><h1>Historial</h1></div></div><div class="card empty"><h3>Aún no hay datos</h3><p>Cuando tomes lista, aquí verás el resumen de cada curso.</p></div>`;return}
+  const cid=route.courseId&&S.course(route.courseId)?route.courseId:db.courses[0].id;route.courseId=cid;
+  const c=S.course(cid),st=S.studentsOf(cid),ss=S.sessionsOf(cid);
+  const avg=ss.length&&st.length?ss.reduce((a,s)=>a+Object.keys(s.records).length/st.length,0)/ss.length:0;
+  const facial=ss.reduce((a,s)=>a+Object.values(s.records).filter(r=>r.m==='facial').length,0),total=ss.reduce((a,s)=>a+Object.keys(s.records).length,0);
+  const cols=[...ss].reverse().slice(-12);
+  main.innerHTML=mobileTop+`<div class="top"><div><h1>Historial</h1><p>Resumen de asistencia por curso</p></div>
+    <div class="row"><select id="sc" aria-label="Curso" style="min-width:220px">${db.courses.map(x=>`<option value="${x.id}" ${x.id===cid?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${ss.length?`<button class="btn ok" id="xls">${I.xls} Exportar curso</button>`:''}</div></div>
+  ${!ss.length?`<div class="card empty"><h3>Sin clases registradas</h3><p>Toma lista en ${esc(c.name)} para ver estadísticas.</p><button class="btn pri" id="tk">${I.face} Tomar lista</button></div>`:`
+  <div class="grid g4" style="margin-bottom:16px">
+    ${stat(I.cal,'#E6F0FC','var(--blue)',ss.length,'Clases')}
+    ${stat(I.check,'var(--success-bg)','var(--success)',Math.round(avg*100)+'%','Asistencia promedio')}
+    ${stat(I.face,'#EFE9FD','#6D4AE0',total?Math.round(facial/total*100)+'%':'—','Registros por rostro')}
+    ${stat(I.users,'var(--danger-bg)','var(--danger)',st.filter(s=>(S.rate(cid,s.id)??1)<.8).length,'Con menos del 80%')}
+  </div>
+  <div class="card tbl"><table><thead><tr><th>Estudiante</th>${cols.map(s=>`<th title="${fdate(s.date)}" style="text-align:center">${s.date.slice(8)}/${s.date.slice(5,7)}</th>`).join('')}<th>Total</th></tr></thead><tbody>
+  ${st.map(s=>{const r=S.rate(cid,s.id);return `<tr><td><div class="who"><div class="av">${s.photo?`<img src="${s.photo}" alt="">`:esc(ini(s.name))}</div><b>${esc(s.name)}</b></div></td>
+    ${cols.map(x=>{const v=x.records[s.id];return `<td style="text-align:center">${v?`<span title="${hhmm(v.t)} · ${v.m}" style="color:var(--success);font-weight:700">●</span>`:'<span style="color:#D3DDEE">○</span>'}</td>`}).join('')}
+    <td>${pillRate(r)}</td></tr>`}).join('')}
+  </tbody></table>${ss.length>12?`<p class="hint" style="padding:10px 12px">Se muestran las últimas 12 clases. El Excel trae todas.</p>`:''}</div>
+  <h3 style="margin:24px 0 10px">Clases</h3>
+  <div class="grid g2">${ss.map(x=>{const n=Object.keys(x.records).length;return `<div class="card li" style="padding:14px 16px"><div><b>${fdate(x.date)}</b><div class="t">${n} de ${st.length} presentes</div></div>
+    <div class="row"><button class="btn sec sm" data-open="${x.date}">Abrir</button><button class="icon-btn" title="Descargar Excel" data-x1="${x.id}">${I.xls}</button><button class="icon-btn" title="Eliminar" data-dx="${x.id}">${I.trash}</button></div></div>`}).join('')}</div>`}`;
+  $('#sc').onchange=e=>go('historial',{courseId:e.target.value});
+  $('#tk')&&($('#tk').onclick=()=>go('asistencia',{courseId:cid,reset:true}));
+  $('#xls')&&($('#xls').onclick=()=>exportCourse(c));
+  main.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>go('asistencia',{courseId:cid,date:b.dataset.open,reset:true}));
+  main.querySelectorAll('[data-x1]').forEach(b=>b.onclick=()=>{const x=db.sessions.find(y=>y.id===b.dataset.x1);exportSession(c,x.date,x)});
+  main.querySelectorAll('[data-dx]').forEach(b=>b.onclick=async()=>{const x=db.sessions.find(y=>y.id===b.dataset.dx);if(await confirmBox(`Se eliminará la clase del ${fdate(x.date)}.`)){db.sessions=db.sessions.filter(y=>y!==x);save();render()}});
+}
+
+/* ============ Excel ============ */
+let xlsxP;
+function loadXLSX(){return xlsxP||(xlsxP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=()=>res(window.XLSX);s.onerror=()=>{xlsxP=null;rej()};document.head.appendChild(s)}))}
+const safe=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9 _-]/g,'').trim().replace(/\s+/g,'_').slice(0,40)||'curso';
+async function writeBook(sheets,file){
+  let X;try{X=await loadXLSX()}catch(e){return toast('No se pudo cargar el generador de Excel. Revisa tu conexión.','err')}
+  const wb=X.utils.book_new();
+  for(const [name,rows,widths] of sheets){const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=widths.map(w=>({wch:w}));X.utils.book_append_sheet(wb,ws,name)}
+  X.writeFile(wb,file);toast('Excel descargado','ok');
+}
+function exportSession(c,date,ses){
+  const st=S.studentsOf(c.id),rec=ses?.records||{};
+  const rows=[[`SmartAsist — ${c.name}`],[`Fecha: ${fdate(date)}`,'','',`Presentes: ${Object.keys(rec).length}/${st.length}`],[],['#','Estudiante','Código','Estado','Hora','Método']];
+  st.forEach((s,i)=>{const r=rec[s.id];rows.push([i+1,s.name,s.code||'',r?'Presente':'Ausente',r?hhmm(r.t):'',r?(r.m==='facial'?'Reconocimiento facial':'Manual'):''])});
+  writeBook([['Asistencia',rows,[5,34,14,11,9,22]]],`asistencia_${safe(c.name)}_${date}.xlsx`);
+}
+function exportCourse(c){
+  const st=S.studentsOf(c.id),ss=[...S.sessionsOf(c.id)].reverse();
+  const head=['Estudiante','Código',...ss.map(s=>s.date),'Asistencias','%'];
+  const rows=[[`SmartAsist — ${c.name}`],[],head];
+  st.forEach(s=>{const n=ss.filter(x=>x.records[s.id]).length;rows.push([s.name,s.code||'',...ss.map(x=>x.records[s.id]?'P':'A'),n,ss.length?Math.round(n/ss.length*100):0])});
+  writeBook([['Resumen',rows,[34,14,...ss.map(()=>11),12,6]]],`asistencia_${safe(c.name)}_completo.xlsx`);
+}
+
+/* ============ copia de seguridad y demo ============ */
+function backupModal(){
+  const m=modal('Copia de seguridad',`<p class="hint">Los datos viven solo en este navegador. Descarga una copia para pasarlos a otro equipo o no perderlos.</p>
+    <div class="row"><button class="btn pri" id="dl">Descargar copia (.json)</button><label class="btn sec" style="cursor:pointer">Restaurar copia<input type="file" accept=".json,application/json" id="fi" hidden></label></div>`);
+  $('#dl',m).onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download=`smartasist_copia_${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+  $('#fi',m).onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.courses)||!Array.isArray(d.students)||!Array.isArray(d.sessions))throw 0;
+    if(await confirmBox('Se reemplazarán todos los datos actuales por los de la copia.','Restaurar')){db=d;save();m.close();toast('Copia restaurada','ok');go('inicio')}}catch(err){toast('El archivo no es una copia válida de SmartAsist','err')}};
+}
+function loadDemo(){
+  const names=['Álvarez Ruiz, Camila','Barrios Pérez, Andrés','Castro Gómez, Valentina','Díaz Herrera, Santiago','Espitia Lora, Mariana','Fuentes Díaz, Juan David','Galeano Peña, Sofía','Hernández Polo, Mateo','Julio Arrieta, Isabella','López Pabón, Samuel','Martínez Ortiz, Daniela','Negrete Vega, Nicolás','Ortega Ramos, Gabriela','Petro Suárez, Sebastián'];
+  const mk=(name,code,group)=>({id:uid(),name,code,group});
+  const c1=mk('Educación Tecnológica','203407','Grupo 1 · Lun y Mié'),c2=mk('Fundamentos de Algoritmia','203412','Grupo 2 · Mar 10 a.m.');
+  db={courses:[c1,c2],students:[],sessions:[]};
+  names.forEach((n,i)=>db.students.push({id:uid(),courseId:c1.id,name:n,code:'10'+(34500+i*37),face:null}));
+  names.slice(0,9).forEach((n,i)=>db.students.push({id:uid(),courseId:c2.id,name:n,code:'10'+(34500+i*37),face:null}));
+  for(const c of [c1,c2]){const st=S.studentsOf(c.id);for(let k=1;k<=6;k++){const d=new Date();d.setDate(d.getDate()-k*3);const date=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+    const base=d.setHours(8,0,0,0);const rec={};st.forEach((s,i)=>{if(((i*7+k*3)%10)>(i%4===0?3:0))rec[s.id]={t:base+(i*17+k*11)%900*1000,m:(i+k)%3?'facial':'manual'}});
+    db.sessions.push({id:uid(),courseId:c.id,date,startedAt:base,records:rec})}}
+  save();toast('Datos de ejemplo cargados','ok');go('inicio');
+}
+
+render();
+</script>
+</body>
+</html>
