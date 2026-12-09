@@ -138,6 +138,8 @@ textarea:focus{border-color:var(--blue-light);box-shadow:0 0 0 3px rgba(33,150,2
 
 /* mobile */
 .mtop{display:none}
+.sync{display:inline-flex;align-items:center;gap:6px}.sync i{width:7px;height:7px;border-radius:50%;background:#6D82A8}.sync.ok i{background:#00C853}.sync.busy i{background:#FFB300}.sync.err i{background:#FF5252}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--silver)}
 @media (max-width:860px){
   .app{grid-template-columns:1fr}
   .side{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;flex-direction:row;padding:6px;z-index:40;justify-content:space-around;border-top:1px solid rgba(255,255,255,.08)}
@@ -167,7 +169,8 @@ textarea:focus{border-color:var(--blue-light);box-shadow:0 0 0 3px rgba(33,150,2
     <button class="nav" data-go="cursos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2.5zM20 19v3H6"/></svg>Cursos</button>
     <button class="nav" data-go="asistencia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="3"/><path d="M7 18a5 5 0 0 1 10 0"/></svg>Tomar lista</button>
     <button class="nav" data-go="historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Historial</button>
-    <div class="foot"><a href="../" style="color:#9FB6E0">← Ver presentación del proyecto</a><br>Los datos se guardan solo en este navegador.</div>
+    <button class="nav" id="acct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H7a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 11a4 4 0 0 1-1.5 8z"/></svg><span id="acctLbl">Cuenta</span></button>
+    <div class="foot"><div id="syncLbl" style="margin-bottom:8px"></div><a href="../" style="color:#9FB6E0">← Ver presentación del proyecto</a></div>
   </nav>
   <main id="main"></main>
 </div>
@@ -186,7 +189,7 @@ const ini=n=>String(n).trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').
 let db={courses:[],students:[],sessions:[]};
 let memOnly=false;
 function load(){try{const r=localStorage.getItem(KEY);if(r)db=JSON.parse(r)}catch(e){memOnly=true}}
-function save(){if(memOnly)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){memOnly=true;toast('No se pudo guardar en este navegador. Los cambios se perderán al cerrar.','err')}}
+function save(){if(!memOnly){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){memOnly=true;toast('No se pudo guardar en este navegador. Los cambios se perderán al cerrar.','err')}}cloud.schedule()}
 load();
 
 const S={
@@ -527,7 +530,7 @@ function exportCourse(c){
 
 /* ============ copia de seguridad y demo ============ */
 function backupModal(){
-  const m=modal('Copia de seguridad',`<p class="hint">Los datos viven solo en este navegador. Descarga una copia para pasarlos a otro equipo o no perderlos.</p>
+  const m=modal('Copia de seguridad',`<p class="hint">Descarga una copia de todos tus datos (.json). Si no tienes cuenta, es la forma de pasarlos a otro equipo.</p>
     <div class="row"><button class="btn pri" id="dl">Descargar copia (.json)</button><label class="btn sec" style="cursor:pointer">Restaurar copia<input type="file" accept=".json,application/json" id="fi" hidden></label></div>`);
   $('#dl',m).onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download=`smartasist_copia_${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
   $('#fi',m).onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.courses)||!Array.isArray(d.students)||!Array.isArray(d.sessions))throw 0;
@@ -546,7 +549,98 @@ function loadDemo(){
   save();toast('Datos de ejemplo cargados','ok');go('inicio');
 }
 
+/* ============ nube (Supabase) ============ */
+const SB_URL='https://qlqpfpirdscqhsxkafio.supabase.co',SB_KEY='sb_publishable_zzffObHTO_5G7vvRo7ciKQ_FXZLqx-c',CLOUD_FLAG='smartasist.cloud';
+const cloud={
+  sb:null,user:null,snap:null,timer:0,busy:false,dirty:false,state:'local',
+  lib(){return this._lib||(this._lib=new Promise((res,rej)=>{if(window.supabase)return res(window.supabase);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';s.onload=()=>res(window.supabase);s.onerror=()=>{this._lib=null;rej(new Error('No se pudo conectar con el servidor. Revisa tu internet.'))};document.head.appendChild(s)}))},
+  async client(){if(!this.sb){const lib=await this.lib();this.sb=lib.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,storageKey:'smartasist.auth'}})}return this.sb},
+  flag(on){try{on?localStorage.setItem(CLOUD_FLAG,'1'):localStorage.removeItem(CLOUD_FLAG)}catch(e){}},
+  hasFlag(){try{return localStorage.getItem(CLOUD_FLAG)==='1'}catch(e){return false}},
+  setState(s,msg){this.state=s;const el=$('#syncLbl');if(el)el.innerHTML=this.user?`<span class="sync ${s==='ok'?'ok':s==='busy'?'busy':s==='err'?'err':''}"><i></i>${esc(msg||({ok:'Guardado en la nube',busy:'Guardando…',err:'Sin conexión · se reintentará'})[s]||'')}</span>`:'Datos solo en este navegador';
+    const l=$('#acctLbl');if(l)l.textContent=this.user?'Mi cuenta':'Cuenta'},
+  flat(d){const m={c:{},s:{},x:{},r:{}};
+    d.courses.forEach(c=>m.c[c.id]={id:c.id,name:c.name,code:c.code||'',grp:c.group||''});
+    d.students.forEach(s=>m.s[s.id]={id:s.id,course_id:s.courseId,name:s.name,code:s.code||'',face:s.face||null,photo:s.photo||null});
+    d.sessions.forEach(x=>{m.x[x.id]={id:x.id,course_id:x.courseId,date:x.date,started_at:new Date(x.startedAt).toISOString()};
+      for(const [sid,r] of Object.entries(x.records))if(m.s[sid])m.r[x.id+'|'+sid]={session_id:x.id,student_id:sid,at:new Date(r.t).toISOString(),method:r.m}});
+    for(const k in m.s)if(!m.c[m.s[k].course_id])delete m.s[k];for(const k in m.x)if(!m.c[m.x[k].course_id])delete m.x[k];for(const k in m.r)if(!m.x[m.r[k].session_id]||!m.s[m.r[k].student_id])delete m.r[k];
+    for(const t in m)for(const k in m[t])m[t][k]=JSON.stringify(m[t][k]);return m},
+  async pull(){const sb=await this.client();const q=t=>sb.from(t).select('*').then(r=>{if(r.error)throw r.error;return r.data});
+    const [c,s,x,r]=await Promise.all([q('sa_courses'),q('sa_students'),q('sa_sessions'),q('sa_records')]);
+    const d={courses:c.map(o=>({id:o.id,name:o.name,code:o.code,group:o.grp})),students:s.map(o=>({id:o.id,courseId:o.course_id,name:o.name,code:o.code,face:o.face,photo:o.photo})),
+      sessions:x.map(o=>({id:o.id,courseId:o.course_id,date:o.date,startedAt:Date.parse(o.started_at),records:{}}))};
+    const byId=Object.fromEntries(d.sessions.map(o=>[o.id,o]));r.forEach(o=>{if(byId[o.session_id])byId[o.session_id].records[o.student_id]={t:Date.parse(o.at),m:o.method}});return d},
+  async push(){
+    if(!this.user||!this.snap)return;if(this.busy){this.dirty=true;return}
+    this.busy=true;this.dirty=false;this.setState('busy');
+    try{const sb=await this.client(),now=this.flat(db),old=this.snap,T={c:'sa_courses',s:'sa_students',x:'sa_sessions',r:'sa_records'};
+      const chk=r=>{if(r.error)throw r.error};
+      for(const t of ['c','s','x','r']){const rows=Object.keys(now[t]).filter(k=>now[t][k]!==old[t][k]).map(k=>JSON.parse(now[t][k]));
+        for(let i=0;i<rows.length;i+=200)chk(await sb.from(T[t]).upsert(rows.slice(i,i+200),t==='r'?{onConflict:'session_id,student_id'}:{}))}
+      const gone=t=>Object.keys(old[t]).filter(k=>!(k in now[t]));
+      const gr={};gone('r').forEach(k=>{const [a,b]=k.split('|');(gr[a]=gr[a]||[]).push(b)});
+      for(const [sid,list] of Object.entries(gr))if(!gone('x').includes(sid))chk(await sb.from('sa_records').delete().eq('session_id',sid).in('student_id',list));
+      for(const t of ['x','s','c']){const ids=gone(t);if(t==='s')ids.splice(0,ids.length,...ids.filter(k=>!gone('c').includes(JSON.parse(old.s[k]).course_id)));
+        if(t==='x')ids.splice(0,ids.length,...ids.filter(k=>!gone('c').includes(JSON.parse(old.x[k]).course_id)));
+        for(let i=0;i<ids.length;i+=200)if(ids.length)chk(await sb.from(T[t]).delete().in('id',ids.slice(i,i+200)))}
+      this.snap=now;this.setState('ok');
+    }catch(e){console.warn('SmartAsist sync',e);this.setState('err');clearTimeout(this.retry);this.retry=setTimeout(()=>this.push(),30000)}
+    finally{this.busy=false;if(this.dirty)this.schedule()}
+  },
+  schedule(){if(!this.user||!this.snap)return;clearTimeout(this.timer);this.setState('busy');this.timer=setTimeout(()=>this.push(),700)},
+  async start(user){
+    this.user=user;this.flag(true);this.setState('busy','Cargando tus datos…');
+    const remote=await this.pull();
+    // Une lo que ya había en este navegador con lo de la nube (la nube gana si el mismo dato está en ambos)
+    const merge=(a,b)=>{const m=new Map(a.map(o=>[o.id,o]));b.forEach(o=>m.set(o.id,o));return [...m.values()]};
+    const local=db;db={courses:merge(local.courses,remote.courses),students:merge(local.students,remote.students),sessions:merge(local.sessions,remote.sessions)};
+    this.snap=this.flat(remote);
+    try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}
+    render();await this.push();
+  },
+  async boot(){
+    if(!this.hasFlag()){this.setState('local');return}
+    try{const sb=await this.client();const {data}=await sb.auth.getSession();if(data.session)await this.start(data.session.user);else{this.flag(false);this.setState('local')}}
+    catch(e){this.setState('err','Sin conexión · trabajando local')}
+  },
+  async refresh(){if(!this.user||this.busy||document.visibilityState!=='visible'||route.view==='asistencia'&&stream)return;
+    const pending=JSON.stringify(this.flat(db))!==JSON.stringify(this.snap);if(pending)return this.push();
+    try{const d=await this.pull();const f=this.flat(d);if(JSON.stringify(f)!==JSON.stringify(this.snap)){db=d;this.snap=f;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}if(!document.querySelector('.ov'))render()}this.setState('ok')}catch(e){this.setState('err')}},
+};
+document.addEventListener('visibilitychange',()=>cloud.refresh());
+window.addEventListener('online',()=>cloud.push());
+
+function accountModal(){
+  if(cloud.user){
+    const m=modal('Mi cuenta',`<p>Sesión iniciada como <b>${esc(cloud.user.email)}</b>.</p><p class="hint">Tus cursos, estudiantes, rostros y asistencias se guardan en la nube y se sincronizan entre tus dispositivos. Solo tú puedes verlos.</p>`,
+      `<button class="btn sec" id="lo">Cerrar sesión</button><button class="btn pri" data-x>Listo</button>`);
+    $('#lo',m).onclick=async()=>{await cloud.push();try{await (await cloud.client()).auth.signOut()}catch(e){}
+      cloud.user=null;cloud.snap=null;cloud.flag(false);db={courses:[],students:[],sessions:[]};save();cloud.setState('local');m.close();toast('Sesión cerrada. Los datos se quitaron de este navegador.');go('inicio')};
+    return;
+  }
+  const m=modal('Guardar en la nube',`<p class="hint">Crea una cuenta de docente para guardar tus datos en la nube y usarlos desde cualquier dispositivo. Lo que ya tienes en este navegador se sube a tu cuenta.</p>
+    <label class="f">Correo<input type="email" id="em" autocomplete="email" style="width:100%;padding:10px 12px;border:1px solid #D3DDEE;border-radius:10px"></label>
+    <label class="f">Contraseña<input type="password" id="pw" autocomplete="current-password" minlength="6" style="width:100%;padding:10px 12px;border:1px solid #D3DDEE;border-radius:10px"></label>
+    <p class="hint" id="am" role="status"></p>`,
+    `<button class="btn sec" id="su">Crear cuenta</button><button class="btn pri" id="li">Entrar</button>`);
+  const msg=(t,bad)=>{const e=$('#am',m);e.textContent=t;e.style.color=bad?'var(--danger)':''};
+  const run=async(kind)=>{const email=$('#em',m).value.trim(),password=$('#pw',m).value;
+    if(!/^\S+@\S+\.\S+$/.test(email))return msg('Escribe un correo válido.',true);if(password.length<6)return msg('La contraseña debe tener al menos 6 caracteres.',true);
+    m.querySelectorAll('footer .btn').forEach(b=>b.disabled=true);msg(kind==='in'?'Entrando…':'Creando cuenta…');
+    try{const sb=await cloud.client();
+      const r=kind==='in'?await sb.auth.signInWithPassword({email,password}):await sb.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}});
+      if(r.error)throw r.error;
+      if(!r.data.session){msg('Te enviamos un correo para confirmar la cuenta. Ábrelo y luego vuelve aquí para entrar.');m.querySelectorAll('footer .btn').forEach(b=>b.disabled=false);return}
+      await cloud.start(r.data.session.user);m.close();toast('Listo: tus datos se guardan en la nube','ok');
+    }catch(e){const t=String(e.message||e);msg(/Invalid login/i.test(t)?'Correo o contraseña incorrectos.':/not confirmed/i.test(t)?'Primero confirma tu correo con el enlace que te enviamos.':/already registered/i.test(t)?'Ese correo ya tiene cuenta. Usa «Entrar».':t,true);m.querySelectorAll('footer .btn').forEach(b=>b.disabled=false)}};
+  $('#li',m).onclick=()=>run('in');$('#su',m).onclick=()=>run('up');m.addEventListener('keydown',e=>{if(e.key==='Enter')run('in')});
+}
+$('#acct').onclick=accountModal;
+
 render();
+cloud.setState('local');
+cloud.boot();
 </script>
 </body>
 </html>
